@@ -1,0 +1,6 @@
+{
+  "name": "GIGAPOWERBMS",
+  "description": "Industrial JK BMS Battery Management System telemetry monitor, Web Bluetooth protocol decoder, configuration center, and native Android Kotlin companion architecture.",
+  "requestFramePermissions": ["bluetooth"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

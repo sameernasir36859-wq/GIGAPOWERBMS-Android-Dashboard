@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SolarWatch" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/solarwatch_navy</item>
+        <item name="android:statusBarColor">@color/solarwatch_navy</item>
+        <item name="android:navigationBarColor">@color/solarwatch_navy</item>
+    </style>
+
+    <style name="Theme.SolarWatch.Splash" parent="Theme.SolarWatch">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+
+    <color name="solarwatch_navy">#050811</color>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "packageName": "com.solarwatch.bmspro",
+  "versionCode": 5,
+  "versionName": "1.1.1",
+  "tagName": "v1.1.1+5",
+  "releaseTitle": "GIGAPOWERBMS v1.1.1 (Build 5)",
+  "releaseNotes": "## GIGAPOWERBMS Android Release\n- **Package Name:** `com.solarwatch.bmspro`\n- **Version Name:** `1.1.1`\n- **Version Code:** `5`\n- **Release Date:** `2026-12-30T15:34:33Z`\n- **Commit:** `0dd736915c68c7a57c8794ee4c9ea74152464b34`\n- **Signing Verification:** Passed (`apksigner` SHA-1 and SHA-256 matched expected original release certificate)\n- **Auth Class Verification:** Passed (`dexdump` verified Google Sign-In, Credential Manager, and Firebase Auth classes in release DEX)\n- **APK SHA-256:** `160c0672a3b1335cb7d8773426341ca2567ccf4e0149f9bbc087f38d024ddf7f`\n- **In-App Update Metadata:** `versionCode=5;versionName=1.1.1;sha256=160c0672a3b1335cb7d8773426341ca2567ccf4e0149f9bbc087f38d024ddf7f`",
+  "publishedAtIso": "2026-12-30T15:38:56Z",
+  "apkDownloadUrl": "https://github.com/sameernasir36859-wq/GIGAPOWERBMS/releases/download/v1.1.1%2B5/GIGAPOWERBMS.apk",
+  "apkSizeBytes": 7321330,
+  "sha256": "160c0672a3b1335cb7d8773426341ca2567ccf4e0149f9bbc087f38d024ddf7f",
+  "checksumsUrl": "https://github.com/sameernasir36859-wq/GIGAPOWERBMS/releases/download/v1.1.1%2B5/SHA256SUMS.txt",
+  "sidecarSha256Url": "https://github.com/sameernasir36859-wq/GIGAPOWERBMS/releases/download/v1.1.1%2B5/GIGAPOWERBMS.apk.sha256",
+  "certSha256": "a904c821c7e980d4c2e0830d6cd63e7db0ae40b4bd453da1b1d623ce30864f28",
+  "certSha1": "31257d8ed389eba809ee6cdca99f4cdc18d063d8",
+  "sourceRepo": "sameernasir36859-wq/GIGAPOWERBMS",
+  "generatedAtIso": "2026-12-30T16:29:00Z"
+}

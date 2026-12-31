@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GIGAPOWERBMS</string>
+    <!-- Genuine Web OAuth 2.0 Client ID for project gen-lang-client-0588372091 -->
+    <string name="default_web_client_id" translatable="false">295147969659-7uomptdl6dijsc22dmbjnovajt18077o.apps.googleusercontent.com</string>
+</resources>

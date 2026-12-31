@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GIGAPOWERBMS">
+  <defs>
+    <linearGradient id="swp-energy" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="52%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+    <radialGradient id="swp-glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#060B16" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="#060B16" />
+  <rect width="512" height="512" rx="108" fill="url(#swp-glow)" />
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#swp-energy)" stroke-width="10" opacity="0.32" />
+  <!-- Sun rays -->
+  <g stroke="url(#swp-energy)" stroke-width="18" stroke-linecap="round">
+    <line x1="256" y1="68" x2="256" y2="106" />
+    <line x1="124" y1="124" x2="150" y2="150" />
+    <line x1="388" y1="124" x2="362" y2="150" />
+    <line x1="68" y1="256" x2="106" y2="256" />
+    <line x1="406" y1="256" x2="444" y2="256" />
+  </g>
+  <!-- Battery body -->
+  <rect x="220" y="138" width="72" height="24" rx="8" fill="url(#swp-energy)" />
+  <rect x="164" y="160" width="184" height="236" rx="28" fill="#0B1326" stroke="url(#swp-energy)" stroke-width="18" />
+  <!-- Lightning bolt -->
+  <path
+    d="M276 200 L212 288 H258 L236 358 L302 268 H254 Z"
+    fill="url(#swp-energy)"
+    stroke="#060B16"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+</svg>

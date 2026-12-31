@@ -1,0 +1,43 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Android build & IDE artifacts
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/.idea/
+*.iml
+
+# Firebase Functions & local caches
+functions/node_modules/
+functions/lib/
+.firebase/
+firebase-debug.log*
+
+# Security: never commit signing keys, credentials, or genuine google-services.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+android-app/app/google-services.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+keystore.properties
+signing.properties
+
+# Legacy / exported ZIP snapshots (keep authoritative source tracked directly)
+/*.zip
+backups/
+
+# Reference template copies (root firestore.rules and database.rules.json are authoritative)
+firebase-templates/

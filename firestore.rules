@@ -1,0 +1,422 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isGateway() {
+      return isSignedIn() && request.auth.token.gateway == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isDeviceOwner(deviceId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/devices/$(deviceId)) &&
+        get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
+        data.role in ['operator', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll([
+          'deviceId', 'ownerUid', 'deviceName', 'chemistry',
+          'cellCount', 'nominalCapacityAh', 'sourceMode', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'ownerUid', 'deviceName', 'hardwareVersion', 'softwareVersion',
+          'chemistry', 'cellCount', 'nominalCapacityAh', 'uart1Protocol', 'sourceMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.deviceId) &&
+        isValidId(data.ownerUid) &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100 &&
+        (!('hardwareVersion' in data) || (data.hardwareVersion is string && data.hardwareVersion.size() <= 64)) &&
+        (!('softwareVersion' in data) || (data.softwareVersion is string && data.softwareVersion.size() <= 64)) &&
+        (!('uart1Protocol' in data) || (data.uart1Protocol is string && data.uart1Protocol.size() <= 120)) &&
+        data.chemistry in ['LFP', 'NCM', 'LTO'] &&
+        data.cellCount is int && data.cellCount >= 1 && data.cellCount <= 32 &&
+        data.nominalCapacityAh is number && data.nominalCapacityAh >= 1 && data.nominalCapacityAh <= 5000 &&
+        data.sourceMode in ['hardware_ble', 'demo_sim'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTelemetry(data, deviceId) {
+      return data.keys().hasAll([
+          'deviceId', 'ownerUid', 'sourceMode', 'socPercent',
+          'packVoltageV', 'packCurrentA', 'packPowerW', 'cellVoltagesV', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'ownerUid', 'sourceMode', 'socPercent', 'sohPercent',
+          'packVoltageV', 'packCurrentA', 'packPowerW', 'remainingCapacityAh',
+          'nominalCapacityAh', 'cycleCount',
+          'mosfetTempC', 'batteryTemp1C', 'batteryTemp2C', 'cellAvgV', 'cellMaxV', 'cellMinV',
+          'cellDiffMv', 'balancingCurrentA', 'chargeMosfetOn', 'dischargeMosfetOn',
+          'balancerEnabled', 'isBalancingActive', 'cellVoltagesV', 'alarmCount', 'updatedAt'
+        ]) &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.sourceMode in ['hardware_ble', 'demo_sim'] &&
+        data.socPercent is number && data.socPercent >= 0 && data.socPercent <= 100 &&
+        (!('sohPercent' in data) || (data.sohPercent is number && data.sohPercent >= 0 && data.sohPercent <= 100)) &&
+        data.packVoltageV is number && data.packVoltageV >= 0 && data.packVoltageV <= 200 &&
+        data.packCurrentA is number && data.packCurrentA >= -1000 && data.packCurrentA <= 1000 &&
+        data.packPowerW is number && data.packPowerW >= -100000 && data.packPowerW <= 100000 &&
+        (!('remainingCapacityAh' in data) || data.remainingCapacityAh is number) &&
+        (!('nominalCapacityAh' in data) || (data.nominalCapacityAh is number && data.nominalCapacityAh >= 0 && data.nominalCapacityAh <= 5000)) &&
+        (!('cycleCount' in data) || (data.cycleCount is int && data.cycleCount >= 0 && data.cycleCount <= 1000000)) &&
+        (!('mosfetTempC' in data) || data.mosfetTempC is number) &&
+        (!('batteryTemp1C' in data) || data.batteryTemp1C is number) &&
+        (!('batteryTemp2C' in data) || data.batteryTemp2C is number) &&
+        (!('cellAvgV' in data) || data.cellAvgV is number) &&
+        (!('cellMaxV' in data) || data.cellMaxV is number) &&
+        (!('cellMinV' in data) || data.cellMinV is number) &&
+        (!('cellDiffMv' in data) || data.cellDiffMv is number) &&
+        (!('balancingCurrentA' in data) || data.balancingCurrentA is number) &&
+        (!('chargeMosfetOn' in data) || data.chargeMosfetOn is bool) &&
+        (!('dischargeMosfetOn' in data) || data.dischargeMosfetOn is bool) &&
+        (!('balancerEnabled' in data) || data.balancerEnabled is bool) &&
+        (!('isBalancingActive' in data) || data.isBalancingActive is bool) &&
+        (!('alarmCount' in data) || data.alarmCount is int) &&
+        data.cellVoltagesV is list &&
+        data.cellVoltagesV.size() >= 1 &&
+        data.cellVoltagesV.size() <= 32 &&
+        data.cellVoltagesV[0] is number &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeviceStatus(data, deviceId) {
+      return data.keys().hasAll(['deviceId', 'ownerUid', 'bleState', 'gatewayOnline', 'updatedAt']) &&
+        data.keys().hasOnly(['deviceId', 'ownerUid', 'bleState', 'gatewayOnline', 'samplingHz', 'updatedAt']) &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.bleState is string && data.bleState.size() >= 1 && data.bleState.size() <= 48 &&
+        data.gatewayOnline is bool &&
+        (!('samplingHz' in data) || data.samplingHz is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeviceConnection(data, deviceId) {
+      return data.keys().hasAll(['deviceId', 'ownerUid', 'protocolVariant', 'updatedAt']) &&
+        data.keys().hasOnly(['deviceId', 'ownerUid', 'protocolVariant', 'uptimeFormatted', 'updatedAt']) &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.protocolVariant is string && data.protocolVariant.size() >= 1 && data.protocolVariant.size() <= 48 &&
+        (!('uptimeFormatted' in data) || (data.uptimeFormatted is string && data.uptimeFormatted.size() <= 48)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConfiguration(data, deviceId) {
+      return data.keys().hasAll(['deviceId', 'ownerUid', 'chemistry', 'cellCount', 'parameters', 'updatedAt']) &&
+        data.keys().hasOnly(['deviceId', 'ownerUid', 'chemistry', 'cellCount', 'nominalCapacityAh', 'parameters', 'updatedAt']) &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.chemistry in ['LFP', 'NCM', 'LTO'] &&
+        data.cellCount is int && data.cellCount >= 1 && data.cellCount <= 32 &&
+        (!('nominalCapacityAh' in data) || data.nominalCapacityAh is number) &&
+        data.parameters is map &&
+        data.parameters.size() <= 100 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommand(data, deviceId, commandId) {
+      return data.keys().hasAll([
+          'commandId', 'deviceId', 'ownerUid', 'createdByUid', 'paramId',
+          'targetName', 'previousValue', 'requestedValue', 'status',
+          'expiresAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'commandId', 'deviceId', 'ownerUid', 'createdByUid', 'paramId',
+          'targetName', 'previousValue', 'requestedValue', 'verifiedValue',
+          'status', 'expiresAtMs', 'errorMessage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.commandId == commandId &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        isValidId(data.createdByUid) &&
+        data.paramId is string && data.paramId.size() >= 1 && data.paramId.size() <= 80 &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 120 &&
+        data.previousValue is string && data.previousValue.size() <= 120 &&
+        data.requestedValue is string && data.requestedValue.size() >= 1 && data.requestedValue.size() <= 120 &&
+        (!('verifiedValue' in data) || (data.verifiedValue is string && data.verifiedValue.size() <= 120)) &&
+        (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 240)) &&
+        data.status in [
+          'pending_validation', 'pending_gateway', 'sent_to_bms', 'acknowledged',
+          'verified_readback', 'rejected', 'failed_offline', 'expired'
+        ] &&
+        data.expiresAtMs is int &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommandResult(data, deviceId) {
+      return data.keys().hasAll(['commandId', 'deviceId', 'ownerUid', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['commandId', 'deviceId', 'ownerUid', 'status', 'verifiedValue', 'latencyMs', 'createdAt']) &&
+        isValidId(data.commandId) &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 48 &&
+        (!('verifiedValue' in data) || (data.verifiedValue is string && data.verifiedValue.size() <= 120)) &&
+        (!('latencyMs' in data) || data.latencyMs is number) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAlarm(data, deviceId, alarmId) {
+      return data.keys().hasAll(['alarmId', 'deviceId', 'ownerUid', 'alarmType', 'severity', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['alarmId', 'deviceId', 'ownerUid', 'alarmType', 'severity', 'active', 'message', 'createdAt']) &&
+        data.alarmId == alarmId &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        data.alarmType is string && data.alarmType.size() >= 1 && data.alarmType.size() <= 80 &&
+        data.severity in ['warning', 'critical'] &&
+        data.active is bool &&
+        (!('message' in data) || (data.message is string && data.message.size() <= 240)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data, deviceId, logId) {
+      return data.keys().hasAll([
+          'id', 'deviceId', 'ownerUid', 'actorUid', 'actionType',
+          'summary', 'beforeValue', 'afterValue', 'hardwareVerified', 'sourceMode', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'deviceId', 'ownerUid', 'actorUid', 'actionType',
+          'summary', 'beforeValue', 'afterValue', 'hardwareVerified', 'sourceMode', 'createdAt'
+        ]) &&
+        data.id == logId &&
+        data.deviceId == deviceId &&
+        isValidId(data.ownerUid) &&
+        isValidId(data.actorUid) &&
+        data.actionType in ['config_write', 'mosfet_control', 'emergency_command', 'backup_restore', 'safety_override'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200 &&
+        data.beforeValue is string && data.beforeValue.size() <= 120 &&
+        data.afterValue is string && data.afterValue.size() <= 120 &&
+        data.hardwareVerified is bool &&
+        data.sourceMode in ['hardware_ble', 'demo_sim'] &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list, write: if false;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(uid) && isOwner(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().role == 'operator' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isValidUserProfile(incoming(), uid) && (
+        isAdmin() ||
+        (isOwner(uid) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time)
+      );
+      allow delete: if false;
+    }
+
+    match /devices/{deviceId} {
+      allow get: if isValidId(deviceId) && (isAdmin() || (isSignedIn() && (resource == null || existing().ownerUid == request.auth.uid)));
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(deviceId) && isSignedIn() &&
+        isValidDevice(incoming()) &&
+        incoming().deviceId == deviceId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(deviceId) && isValidDevice(incoming()) && (
+        isAdmin() ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'deviceName', 'hardwareVersion', 'softwareVersion', 'chemistry',
+            'cellCount', 'nominalCapacityAh', 'uart1Protocol', 'sourceMode', 'updatedAt'
+          ]) &&
+          incoming().deviceId == existing().deviceId &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time)
+      );
+      allow delete: if false;
+
+      match /telemetry/{docId} {
+        allow get: if isValidId(deviceId) && isValidId(docId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(deviceId) && isValidId(docId) &&
+          isValidTelemetry(incoming(), deviceId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow update: if isValidId(deviceId) && isValidId(docId) &&
+          isValidTelemetry(incoming(), deviceId) &&
+          isDeviceOwner(deviceId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().deviceId == existing().deviceId &&
+          incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /status/{statusId} {
+        allow get: if isValidId(deviceId) && isValidId(statusId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create, update: if isValidId(deviceId) && isValidId(statusId) &&
+          isValidDeviceStatus(incoming(), deviceId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow delete: if false;
+      }
+
+      match /connection/{connId} {
+        allow get: if isValidId(deviceId) && isValidId(connId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create, update: if isValidId(deviceId) && isValidId(connId) &&
+          isValidDeviceConnection(incoming(), deviceId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow delete: if false;
+      }
+
+      match /configuration/{configId} {
+        allow get: if isValidId(deviceId) && isValidId(configId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create, update: if isValidId(deviceId) && isValidId(configId) &&
+          isValidConfiguration(incoming(), deviceId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow delete: if false;
+      }
+
+      match /commands/{commandId} {
+        allow get: if isValidId(deviceId) && isValidId(commandId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(deviceId) && isValidId(commandId) &&
+          isValidCommand(incoming(), deviceId, commandId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().status in ['pending_validation', 'pending_gateway'] &&
+          (!('verifiedValue' in incoming()) || incoming().verifiedValue == '') &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow update: if isValidId(deviceId) && isValidId(commandId) &&
+          isValidCommand(incoming(), deviceId, commandId) &&
+          (incoming().status != 'verified_readback' ||
+            (isGateway() && ('verifiedValue' in incoming()) && incoming().verifiedValue is string && incoming().verifiedValue.size() > 0)) &&
+          (!('verifiedValue' in incoming()) || incoming().verifiedValue == '' ||
+            (incoming().status == 'verified_readback' && isGateway())) && (
+            isAdmin() ||
+            (isDeviceOwner(deviceId) &&
+              !(existing().status in ['verified_readback', 'rejected', 'failed_offline', 'expired']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'verifiedValue', 'errorMessage', 'updatedAt'
+              ]) &&
+              incoming().commandId == existing().commandId &&
+              incoming().deviceId == existing().deviceId &&
+              incoming().ownerUid == existing().ownerUid &&
+              incoming().createdByUid == existing().createdByUid &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time)
+          );
+        allow delete: if false;
+      }
+
+      match /commandResults/{resultId} {
+        allow get: if isValidId(deviceId) && isValidId(resultId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(deviceId) && isValidId(resultId) &&
+          isValidCommandResult(incoming(), deviceId) &&
+          (incoming().status != 'verified_readback' ||
+            (isGateway() && ('verifiedValue' in incoming()) && incoming().verifiedValue is string && incoming().verifiedValue.size() > 0)) &&
+          (!('verifiedValue' in incoming()) || incoming().verifiedValue == '' ||
+            (incoming().status == 'verified_readback' && isGateway())) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow update, delete: if false;
+      }
+
+      match /alarms/{alarmId} {
+        allow get: if isValidId(deviceId) && isValidId(alarmId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(deviceId) && isValidId(alarmId) &&
+          isValidAlarm(incoming(), deviceId, alarmId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow update: if isValidId(deviceId) && isValidId(alarmId) &&
+          isValidAlarm(incoming(), deviceId, alarmId) &&
+          isDeviceOwner(deviceId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['active', 'message']) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if false;
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isValidId(deviceId) && isValidId(logId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(deviceId) && isValidId(logId) &&
+          isValidAuditLog(incoming(), deviceId, logId) &&
+          (incoming().hardwareVerified == false || (isGateway() && incoming().sourceMode != 'demo_sim')) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isDeviceOwner(deviceId);
+        allow update, delete: if false;
+      }
+
+      match /diagnostics/webProbe {
+        allow get: if isValidId(deviceId) && (isDeviceOwner(deviceId) || isAdmin());
+        allow list: if false;
+        allow create, update: if isValidId(deviceId) &&
+          isDeviceOwner(deviceId) &&
+          incoming().keys().hasAll(['probeId', 'probedByUid', 'timestampIso']) &&
+          incoming().keys().hasOnly(['probeId', 'probedByUid', 'timestampIso']) &&
+          incoming().probeId is string && incoming().probeId.size() >= 1 && incoming().probeId.size() <= 64 &&
+          incoming().probedByUid == request.auth.uid &&
+          incoming().timestampIso is string && incoming().timestampIso.size() >= 1 && incoming().timestampIso.size() <= 64;
+        allow delete: if isValidId(deviceId) && isDeviceOwner(deviceId);
+      }
+    }
+  }
+}

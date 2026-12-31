@@ -1,0 +1,9 @@
+-keep class com.solarwatch.bmspro.protocol.** { *; }
+-keep class com.solarwatch.bmspro.sync.** { *; }
+-keep class com.solarwatch.bmspro.update.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class com.google.android.gms.auth.api.identity.** { *; }
+-keep class com.google.firebase.auth.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn androidx.credentials.**

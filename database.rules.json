@@ -1,0 +1,407 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "devices": {
+      "$deviceId": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+        ".validate": "$deviceId.matches(/^[a-zA-Z0-9_-]{1,128}$/)",
+        "ownerUid": {
+          ".read": "auth != null && auth.token.email_verified == true && (!data.exists() || data.val() == auth.uid)",
+          ".write": "auth != null && auth.token.email_verified == true && newData.exists() && ((!data.exists() && newData.val() == auth.uid) || (data.exists() && data.val() == auth.uid && newData.val() == auth.uid))",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && newData.val() == auth.uid"
+        },
+        "meta": {
+          ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+          ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'chemistry', 'cellCount'])",
+          "deviceId": {
+            ".validate": "newData.isString() && newData.val() == $deviceId"
+          },
+          "ownerUid": {
+            ".validate": "newData.isString() && newData.val() == auth.uid"
+          },
+          "deviceName": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+          },
+          "chemistry": {
+            ".validate": "newData.isString() && (newData.val() == 'LFP' || newData.val() == 'NCM' || newData.val() == 'LTO')"
+          },
+          "cellCount": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 32 && newData.val() % 1 == 0"
+          },
+          "nominalCapacityAh": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5000"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() == now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "telemetry": {
+          "latest": {
+            ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+            ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'sourceMode', 'socPercent', 'packVoltageV', 'packCurrentA', 'packPowerW', 'cellVoltagesV', 'updatedAt'])",
+            "deviceId": {
+              ".validate": "newData.isString() && newData.val() == $deviceId"
+            },
+            "ownerUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "sourceMode": {
+              ".validate": "newData.isString() && (newData.val() == 'hardware_ble' || newData.val() == 'demo_sim')"
+            },
+            "socPercent": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "sohPercent": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "packVoltageV": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+            },
+            "packCurrentA": {
+              ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 1000"
+            },
+            "packPowerW": {
+              ".validate": "newData.isNumber() && newData.val() >= -100000 && newData.val() <= 100000"
+            },
+            "remainingCapacityAh": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+            },
+            "nominalCapacityAh": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+            },
+            "cycleCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 == 0"
+            },
+            "mosfetTempC": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 200"
+            },
+            "batteryTemp1C": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 200"
+            },
+            "batteryTemp2C": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 200"
+            },
+            "cellAvgV": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+            },
+            "cellMaxV": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+            },
+            "cellMinV": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+            },
+            "cellDiffMv": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+            },
+            "balancingCurrentA": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 50"
+            },
+            "chargeMosfetOn": {
+              ".validate": "newData.isBoolean()"
+            },
+            "dischargeMosfetOn": {
+              ".validate": "newData.isBoolean()"
+            },
+            "balancerEnabled": {
+              ".validate": "newData.isBoolean()"
+            },
+            "isBalancingActive": {
+              ".validate": "newData.isBoolean()"
+            },
+            "alarmCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 64 && newData.val() % 1 == 0"
+            },
+            "cellVoltagesV": {
+              ".validate": "newData.hasChild('0')",
+              "$cellIndex": {
+                ".validate": "$cellIndex.matches(/^([0-9]|[12][0-9]|3[01])$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+              }
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "status": {
+          "gateway": {
+            ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+            ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'bleState', 'gatewayOnline', 'updatedAt'])",
+            "deviceId": {
+              ".validate": "newData.isString() && newData.val() == $deviceId"
+            },
+            "ownerUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "bleState": {
+              ".validate": "newData.isString() && (newData.val() == 'connected_verified' || newData.val() == 'demo_sim' || newData.val() == 'disconnected' || newData.val() == 'scanning' || newData.val() == 'connecting' || newData.val() == 'reconnecting' || newData.val() == 'error')"
+            },
+            "gatewayOnline": {
+              ".validate": "newData.isBoolean()"
+            },
+            "samplingHz": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "configuration": {
+          "active": {
+            ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+            ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'chemistry', 'cellCount', 'parameters', 'updatedAt'])",
+            "deviceId": {
+              ".validate": "newData.isString() && newData.val() == $deviceId"
+            },
+            "ownerUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "chemistry": {
+              ".validate": "newData.isString() && (newData.val() == 'LFP' || newData.val() == 'NCM' || newData.val() == 'LTO')"
+            },
+            "cellCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 32 && newData.val() % 1 == 0"
+            },
+            "nominalCapacityAh": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5000"
+            },
+            "parameters": {
+              "$paramKey": {
+                ".validate": "$paramKey.matches(/^[a-zA-Z0-9_-]{1,64}$/) && ((newData.isString() && newData.val().length <= 120) || newData.isNumber() || newData.isBoolean())"
+              }
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "commands": {
+          "$commandId": {
+            ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid && (!data.exists() || (data.child('status').val() != 'verified_readback' && data.child('status').val() != 'rejected' && data.child('status').val() != 'failed_offline' && data.child('status').val() != 'expired'))",
+            ".validate": "$commandId.matches(/^[a-zA-Z0-9_-]{1,128}$/) && newData.hasChildren(['commandId', 'deviceId', 'ownerUid', 'paramId', 'requestedValue', 'status', 'updatedAt'])",
+            "commandId": {
+              ".validate": "newData.isString() && newData.val() == $commandId && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "deviceId": {
+              ".validate": "newData.isString() && newData.val() == $deviceId && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "ownerUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "paramId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80 && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "requestedValue": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120 && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "verifiedValue": {
+              ".validate": "newData.isString() && newData.val().length <= 120 && (newData.val().length == 0 || (data.parent().exists() && auth.token.gateway == true && newData.parent().child('status').val() == 'verified_readback'))"
+            },
+            "errorMessage": {
+              ".validate": "newData.isString() && newData.val().length <= 240"
+            },
+            "status": {
+              ".validate": "newData.isString() && ((!data.parent().exists() && (newData.val() == 'pending_validation' || newData.val() == 'pending_gateway')) || (data.parent().exists() && ((data.val() == 'pending_validation' && (newData.val() == 'pending_validation' || newData.val() == 'pending_gateway' || newData.val() == 'rejected' || newData.val() == 'failed_offline' || newData.val() == 'expired')) || (data.val() == 'pending_gateway' && (newData.val() == 'pending_gateway' || newData.val() == 'sent_to_bms' || newData.val() == 'rejected' || newData.val() == 'failed_offline' || newData.val() == 'expired')) || (data.val() == 'sent_to_bms' && (newData.val() == 'sent_to_bms' || newData.val() == 'acknowledged' || newData.val() == 'rejected' || newData.val() == 'failed_offline' || newData.val() == 'expired' || (newData.val() == 'verified_readback' && auth.token.gateway == true && newData.parent().child('verifiedValue').isString() && newData.parent().child('verifiedValue').val().length > 0))) || (data.val() == 'acknowledged' && (newData.val() == 'acknowledged' || newData.val() == 'rejected' || newData.val() == 'failed_offline' || newData.val() == 'expired' || (newData.val() == 'verified_readback' && auth.token.gateway == true && newData.parent().child('verifiedValue').isString() && newData.parent().child('verifiedValue').val().length > 0))))))"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "expiresAtMs": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 == 0 && (!data.parent().exists() || newData.val() == data.val())"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "auditLogs": {
+          "$logId": {
+            ".write": "auth != null && auth.token.email_verified == true && !data.exists() && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+            ".validate": "$logId.matches(/^[a-zA-Z0-9_-]{1,128}$/) && newData.hasChildren(['id', 'deviceId', 'ownerUid', 'actionType', 'summary', 'beforeValue', 'afterValue', 'hardwareVerified', 'createdAt'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val() == $logId"
+            },
+            "deviceId": {
+              ".validate": "newData.isString() && newData.val() == $deviceId"
+            },
+            "ownerUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "actorUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "actionType": {
+              ".validate": "newData.isString() && (newData.val() == 'config_write' || newData.val() == 'mosfet_control' || newData.val() == 'emergency_command' || newData.val() == 'backup_restore' || newData.val() == 'safety_override')"
+            },
+            "summary": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+            },
+            "beforeValue": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "afterValue": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "hardwareVerified": {
+              ".validate": "newData.isBoolean() && (newData.val() == false || (auth.token.gateway == true && newData.parent().child('sourceMode').val() != 'demo_sim'))"
+            },
+            "sourceMode": {
+              ".validate": "newData.isString() && (newData.val() == 'hardware_ble' || newData.val() == 'demo_sim')"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "diagnostics": {
+          "webProbe": {
+            ".write": "auth != null && auth.token.email_verified == true && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+            ".validate": "!newData.exists() || newData.hasChildren(['probeId', 'probedByUid', 'timestampIso'])",
+            "probeId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+            },
+            "probedByUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
+            "timestampIso": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "alarms": {
+          "lowBattery": {
+            "config": {
+              ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+              ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'enabled', 'thresholdSoc', 'rearmAboveSoc', 'soundEnabled', 'vibrationEnabled', 'updatedAt'])",
+              "deviceId": {
+                ".validate": "newData.isString() && newData.val() == $deviceId"
+              },
+              "ownerUid": {
+                ".validate": "newData.isString() && newData.val() == auth.uid"
+              },
+              "enabled": {
+                ".validate": "newData.isBoolean()"
+              },
+              "thresholdSoc": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+              },
+              "rearmAboveSoc": {
+                ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('thresholdSoc').val() && newData.val() <= 100"
+              },
+              "soundEnabled": {
+                ".validate": "newData.isBoolean()"
+              },
+              "vibrationEnabled": {
+                ".validate": "newData.isBoolean()"
+              },
+              "updatedAt": {
+                ".validate": "newData.isNumber() && newData.val() == now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "state": {
+              ".write": "auth != null && auth.token.email_verified == true && newData.exists() && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+              ".validate": "newData.hasChildren(['deviceId', 'ownerUid', 'triggered', 'updatedAt'])",
+              "deviceId": {
+                ".validate": "newData.isString() && newData.val() == $deviceId"
+              },
+              "ownerUid": {
+                ".validate": "newData.isString() && newData.val() == auth.uid"
+              },
+              "triggered": {
+                ".validate": "newData.isBoolean()"
+              },
+              "lastEventId": {
+                ".validate": "newData.isString() && newData.val().length <= 128"
+              },
+              "lastTriggeredSoc": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "lastTriggeredAtMs": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "lastTriggeredSource": {
+                ".validate": "newData.isString() && (newData.val() == 'android_gateway' || newData.val() == 'cloud_function' || newData.val() == 'web_pwa')"
+              },
+              "lastRearmedAtMs": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "updatedAt": {
+                ".validate": "newData.isNumber() && newData.val() == now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "fcmTokens": {
+              "$tokenId": {
+                ".write": "auth != null && auth.token.email_verified == true && root.child('devices').child($deviceId).child('ownerUid').val() == auth.uid",
+                ".validate": "!newData.exists() || (newData.hasChildren(['token', 'ownerUid', 'platform', 'updatedAt']) && $tokenId.matches(/^[a-zA-Z0-9_-]{8,128}$/))",
+                "token": {
+                  ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 512"
+                },
+                "ownerUid": {
+                  ".validate": "newData.isString() && newData.val() == auth.uid"
+                },
+                "platform": {
+                  ".validate": "newData.isString() && (newData.val() == 'web_pwa' || newData.val() == 'android')"
+                },
+                "deviceLabel": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+                },
+                "updatedAt": {
+                  ".validate": "newData.isNumber() && newData.val() == now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

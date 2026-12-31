@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated operator profile with private PII isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["operator", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "BmsDevice": {
+      "title": "BmsDevice",
+      "description": "Registered physical or demo JK BMS battery bank owned by an operator.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "hardwareVersion": { "type": "string", "maxLength": 64 },
+        "softwareVersion": { "type": "string", "maxLength": 64 },
+        "chemistry": { "type": "string", "enum": ["LFP", "NCM", "LTO"] },
+        "cellCount": { "type": "integer" },
+        "nominalCapacityAh": { "type": "number" },
+        "uart1Protocol": { "type": "string", "maxLength": 120 },
+        "sourceMode": { "type": "string", "enum": ["hardware_ble", "demo_sim"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceId",
+        "ownerUid",
+        "deviceName",
+        "chemistry",
+        "cellCount",
+        "nominalCapacityAh",
+        "sourceMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TelemetryRecord": {
+      "title": "TelemetryRecord",
+      "description": "Latest or historical JK02 BMS telemetry snapshot (1-32 cells).",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceMode": { "type": "string", "enum": ["hardware_ble", "demo_sim"] },
+        "socPercent": { "type": "number" },
+        "sohPercent": { "type": "number" },
+        "packVoltageV": { "type": "number" },
+        "packCurrentA": { "type": "number" },
+        "packPowerW": { "type": "number" },
+        "remainingCapacityAh": { "type": "number" },
+        "mosfetTempC": { "type": "number" },
+        "batteryTemp1C": { "type": "number" },
+        "cellAvgV": { "type": "number" },
+        "cellMaxV": { "type": "number" },
+        "cellMinV": { "type": "number" },
+        "cellDiffMv": { "type": "number" },
+        "balancingCurrentA": { "type": "number" },
+        "chargeMosfetOn": { "type": "boolean" },
+        "dischargeMosfetOn": { "type": "boolean" },
+        "balancerEnabled": { "type": "boolean" },
+        "isBalancingActive": { "type": "boolean" },
+        "cellVoltagesV": { "type": "array" },
+        "alarmCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceId",
+        "ownerUid",
+        "sourceMode",
+        "socPercent",
+        "packVoltageV",
+        "packCurrentA",
+        "packPowerW",
+        "cellVoltagesV",
+        "updatedAt"
+      ]
+    },
+    "DeviceStatusDoc": {
+      "title": "DeviceStatusDoc",
+      "description": "Live gateway and BLE link health status.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bleState": { "type": "string", "maxLength": 48 },
+        "gatewayOnline": { "type": "boolean" },
+        "samplingHz": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "ownerUid", "bleState", "gatewayOnline", "updatedAt"]
+    },
+    "DeviceConnectionDoc": {
+      "title": "DeviceConnectionDoc",
+      "description": "BLE protocol discovery and hardware identification metadata.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "protocolVariant": { "type": "string", "maxLength": 48 },
+        "uptimeFormatted": { "type": "string", "maxLength": 48 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "ownerUid", "protocolVariant", "updatedAt"]
+    },
+    "BmsConfigurationDoc": {
+      "title": "BmsConfigurationDoc",
+      "description": "Validated JK BMS configuration parameters synchronized from hardware.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chemistry": { "type": "string", "enum": ["LFP", "NCM", "LTO"] },
+        "cellCount": { "type": "integer" },
+        "nominalCapacityAh": { "type": "number" },
+        "parameters": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "ownerUid", "chemistry", "cellCount", "parameters", "updatedAt"]
+    },
+    "RemoteCommandDoc": {
+      "title": "RemoteCommandDoc",
+      "description": "Queued remote BMS parameter or MOSFET command with read-back lifecycle.",
+      "type": "object",
+      "properties": {
+        "commandId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paramId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "previousValue": { "type": "string", "maxLength": 120 },
+        "requestedValue": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "verifiedValue": { "type": "string", "maxLength": 120 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_validation",
+            "pending_gateway",
+            "sent_to_bms",
+            "acknowledged",
+            "verified_readback",
+            "rejected",
+            "failed_offline",
+            "expired"
+          ]
+        },
+        "expiresAtMs": { "type": "integer" },
+        "errorMessage": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "commandId",
+        "deviceId",
+        "ownerUid",
+        "createdByUid",
+        "paramId",
+        "targetName",
+        "previousValue",
+        "requestedValue",
+        "status",
+        "expiresAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommandResultDoc": {
+      "title": "CommandResultDoc",
+      "description": "Immutable command acknowledgement record from gateway.",
+      "type": "object",
+      "properties": {
+        "commandId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "maxLength": 48 },
+        "verifiedValue": { "type": "string", "maxLength": 120 },
+        "latencyMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commandId", "deviceId", "ownerUid", "status", "createdAt"]
+    },
+    "AlarmRecord": {
+      "title": "AlarmRecord",
+      "description": "BMS protection or imbalance alarm record.",
+      "type": "object",
+      "properties": {
+        "alarmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "alarmType": { "type": "string", "maxLength": 80 },
+        "severity": { "type": "string", "enum": ["warning", "critical"] },
+        "active": { "type": "boolean" },
+        "message": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alarmId", "deviceId", "ownerUid", "alarmType", "severity", "active", "createdAt"]
+    },
+    "AuditLogDoc": {
+      "title": "AuditLogDoc",
+      "description": "Append-only immutable audit log for configuration writes and critical MOSFET controls.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": { "type": "string", "enum": ["config_write", "mosfet_control", "emergency_command", "backup_restore", "safety_override"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "beforeValue": { "type": "string", "maxLength": 120 },
+        "afterValue": { "type": "string", "maxLength": 120 },
+        "hardwareVerified": { "type": "boolean" },
+        "sourceMode": { "type": "string", "enum": ["hardware_ble", "demo_sim"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "deviceId",
+        "ownerUid",
+        "actorUid",
+        "actionType",
+        "summary",
+        "beforeValue",
+        "afterValue",
+        "hardwareVerified",
+        "sourceMode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profiles isolated to the owner UID."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/BmsDevice" },
+      "description": "BMS hardware devices registered by an owner."
+    },
+    "/devices/{deviceId}/telemetry/{docId}": {
+      "schema": { "$ref": "#/entities/TelemetryRecord" },
+      "description": "Latest telemetry snapshot and bounded historical telemetry samples."
+    },
+    "/devices/{deviceId}/status/{statusId}": {
+      "schema": { "$ref": "#/entities/DeviceStatusDoc" },
+      "description": "Gateway online state and sampling frequency."
+    },
+    "/devices/{deviceId}/connection/{connId}": {
+      "schema": { "$ref": "#/entities/DeviceConnectionDoc" },
+      "description": "BLE protocol variant and connection diagnostics."
+    },
+    "/devices/{deviceId}/configuration/{configId}": {
+      "schema": { "$ref": "#/entities/BmsConfigurationDoc" },
+      "description": "Verified hardware BMS configuration snapshots."
+    },
+    "/devices/{deviceId}/commands/{commandId}": {
+      "schema": { "$ref": "#/entities/RemoteCommandDoc" },
+      "description": "Remote configuration and MOSFET control command queue."
+    },
+    "/devices/{deviceId}/commandResults/{resultId}": {
+      "schema": { "$ref": "#/entities/CommandResultDoc" },
+      "description": "Command execution outcomes and read-back verification."
+    },
+    "/devices/{deviceId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/AlarmRecord" },
+      "description": "Protection and imbalance alarm history."
+    },
+    "/devices/{deviceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogDoc" },
+      "description": "Immutable audit trail for all configuration and control operations."
+    }
+  }
+}

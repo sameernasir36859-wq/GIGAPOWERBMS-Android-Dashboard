@@ -1,0 +1,199 @@
+name: Web Dashboard Build & Firebase Hosting Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - 'package.json'
+      - 'bun.lock'
+      - 'firebase.json'
+      - 'firebase-applet-config.json'
+      - '.firebaserc'
+      - 'scripts/generate-dashboard-manifest.mjs'
+      - 'scripts/generate-android-update-manifest.mjs'
+      - 'scripts/verify-repo-security.sh'
+      - '.github/workflows/web-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      deploy_hosting:
+        description: 'Deploy built dist/ bundle to Firebase Hosting (requires FIREBASE_SERVICE_ACCOUNT secret)'
+        required: true
+        default: true
+        type: boolean
+      hosting_channel:
+        description: 'Target Firebase Hosting channel (use "live" for production or a preview channel name)'
+        required: false
+        default: 'live'
+        type: string
+
+concurrency:
+  group: gigapowerbms-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Validate, Build & Deploy Web Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify repository contains no committed secrets
+        run: bash scripts/verify-repo-security.sh
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies from bun.lock
+        run: bun install --frozen-lockfile
+
+      - name: Type-check Web Dashboard
+        run: bun run lint
+
+      - name: Build production Web Dashboard
+        env:
+          VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL || 'https://gen-lang-client-0588372091-default-rtdb.asia-southeast1.firebasedatabase.app' }}
+          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY || '' }}
+        run: bun run build
+
+      - name: Generate Android-compatible live dashboard manifest
+        run: node scripts/generate-dashboard-manifest.mjs
+
+      - name: Generate Android OTA update manifest for Firebase Hosting
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MANIFEST_OUT: dist/android-update-manifest.json
+        run: node scripts/generate-android-update-manifest.mjs --fetch-latest
+
+      - name: Validate built dist/ bundle
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/dashboard-manifest.json
+          test -f dist/android-update-manifest.json
+          MANIFEST_OUT=dist/android-update-manifest.json node scripts/generate-android-update-manifest.mjs --validate
+          echo "Verified dist/index.html, dist/dashboard-manifest.json, and dist/android-update-manifest.json"
+          ls -lh dist/
+
+      - name: Upload built dist/ artifact for rollback/audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: gigapowerbms-web-dist-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+
+      - name: Check Firebase Hosting secret
+        id: fb_check
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "${FIREBASE_SERVICE_ACCOUNT}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret not configured yet. Build validated and artifact uploaded; Firebase Hosting deployment skipped."
+          fi
+
+      - name: Verify Node.js 22 runtime for Firebase CLI
+        if: steps.fb_check.outputs.configured == 'true' && (github.event_name == 'push' || inputs.deploy_hosting == true)
+        run: |
+          set -euo pipefail
+          NODE_BIN="$(command -v node)"
+          NPX_BIN="$(command -v npx)"
+          NODE_VER="$(node --version)"
+          NPX_VER="$(npx --version)"
+          echo "node path: ${NODE_BIN} (${NODE_VER})"
+          echo "npx path:  ${NPX_BIN} (${NPX_VER})"
+          NODE_MAJOR="$(printf '%s' "${NODE_VER}" | sed -E 's/^v([0-9]+).*/\1/')"
+          if ! printf '%s' "${NODE_MAJOR}" | grep -Eq '^[0-9]+$' || [ "${NODE_MAJOR}" -lt 22 ]; then
+            echo "::error::Firebase CLI v16.0.1 requires Node.js >=22, found ${NODE_VER} at ${NODE_BIN}."
+            exit 1
+          fi
+          case "${NODE_BIN}:${NPX_BIN}" in
+            *"/node/20."*)
+              echo "::error::Resolved node/npx points to Node.js 20 (${NODE_BIN}, ${NPX_BIN})."
+              exit 1
+              ;;
+          esac
+
+      - name: Deploy to Firebase Hosting (gen-lang-client-0588372091)
+        if: steps.fb_check.outputs.configured == 'true' && (github.event_name == 'push' || inputs.deploy_hosting == true)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          HOSTING_CHANNEL: ${{ inputs.hosting_channel }}
+        run: |
+          set -euo pipefail
+          if [ -n "${HOSTING_CHANNEL}" ] && [ "${HOSTING_CHANNEL}" != "live" ]; then
+            echo "::warning::Direct production deployment ignores preview channel '${HOSTING_CHANNEL}' and deploys to live Hosting."
+          fi
+          CREDS_FILE="${RUNNER_TEMP}/firebase-sa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          cleanup() {
+            if [ -f "${CREDS_FILE}" ]; then
+              if command -v shred >/dev/null 2>&1; then
+                shred -u -z "${CREDS_FILE}" >/dev/null 2>&1 || rm -f "${CREDS_FILE}"
+              else
+                rm -f "${CREDS_FILE}"
+              fi
+              echo "Removed temporary Firebase credentials file."
+            fi
+          }
+          trap cleanup EXIT INT TERM
+          umask 077
+          printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" > "${CREDS_FILE}"
+          chmod 600 "${CREDS_FILE}"
+          node -e "const fs=require('fs'); const data=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); if(!data.client_email||!data.private_key) process.exit(1);" "${CREDS_FILE}" \
+            || { echo "::error::FIREBASE_SERVICE_ACCOUNT secret is not valid service-account JSON."; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="${CREDS_FILE}"
+          npx --yes firebase-tools@16.0.1 deploy --only hosting --project gen-lang-client-0588372091 --non-interactive
+
+      - name: Ensure temporary Firebase credentials are removed
+        if: always()
+        run: |
+          set +e
+          CREDS_FILE="${RUNNER_TEMP}/firebase-sa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          if [ -f "${CREDS_FILE}" ]; then
+            if command -v shred >/dev/null 2>&1; then
+              shred -u -z "${CREDS_FILE}" >/dev/null 2>&1 || rm -f "${CREDS_FILE}"
+            else
+              rm -f "${CREDS_FILE}"
+            fi
+            echo "Cleaned up temporary Firebase credentials file."
+          fi
+
+      - name: Verify live Firebase Hosting android-update-manifest.json
+        if: steps.fb_check.outputs.configured == 'true' && (github.event_name == 'push' || inputs.deploy_hosting == true)
+        run: |
+          set -euo pipefail
+          URL="https://gen-lang-client-0588372091.web.app/android-update-manifest.json?cb=$(date +%s)"
+          HEADERS_FILE="$(mktemp)"
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "${HEADERS_FILE}" "${BODY_FILE}"' EXIT
+          for attempt in 1 2 3 4; do
+            HTTP_CODE="$(curl -sS --max-time 15 -D "${HEADERS_FILE}" -o "${BODY_FILE}" -w "%{http_code}" "${URL}")"
+            CONTENT_TYPE="$(grep -i '^content-type:' "${HEADERS_FILE}" | tail -n 1 | cut -d':' -f2- | tr -d '\r' | xargs || true)"
+            echo "Attempt ${attempt}: HTTP ${HTTP_CODE}, Content-Type=${CONTENT_TYPE}"
+            if [ "${HTTP_CODE}" = "200" ] && echo "${CONTENT_TYPE}" | grep -iq '^application/json'; then
+              MANIFEST_OUT="${BODY_FILE}" node scripts/generate-android-update-manifest.mjs --validate
+              echo "Live Firebase Hosting manifest verification PASSED."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Live Firebase Hosting did not serve valid application/json at /android-update-manifest.json"
+          head -n 20 "${HEADERS_FILE}"
+          head -c 400 "${BODY_FILE}"
+          exit 1
